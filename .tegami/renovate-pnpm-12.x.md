@@ -3,4 +3,4 @@ packages:
   botkit: patch
 ---
 
-### Upgrade pnpm to v12.23.0
+### Upgrade pnpm to v12.25.1
