@@ -2,8 +2,8 @@
 # Copyright: 2024-2026 NiceBots.xyz
 
 import asyncio
-from collections.abc import Callable, Coroutine, Iterator
 import re
+from collections.abc import Callable, Coroutine, Iterator
 from typing import TYPE_CHECKING, Any, cast
 
 from src.custom import CustomBot
@@ -79,8 +79,8 @@ DEFAULT_PII_DENYLIST: frozenset[str] = frozenset(
 DEFAULT_SCRUB_REGEXP: list[re.Pattern[str]] = [
     re.compile(
         r"((?:https?://)?(?:www\.)?(?:(?:cdn|media)\.)?discordapp\.(?:com|net)/)"
-        + r"""([^\s<>"']+?)"""
-        + r"""(?=[)\]*.,;:!?]*(?:[\s<>"']|$))""",
+        r"""([^\s<>"']+?)"""
+        r"""(?=[)\]*.,;:!?]*(?:[\s<>"']|$))""",
         re.IGNORECASE,
     )
 ]
