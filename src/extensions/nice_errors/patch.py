@@ -52,6 +52,7 @@ DEFAULT_DENYLIST = [
     "x_api_key",
     "aiohttp_session",
 ]
+
 ADDITIONAL_DENYLIST = [
     "kwargs",  # ? do we want ?
     "args",  # ? do we want ?
@@ -85,6 +86,11 @@ def deep_walk_dict[D: RecurseDict[object], T: object](d: D, application: Callabl
     for key, value in d.items():
         if isinstance(value, dict):
             d[key] = deep_walk_dict(value, application)  # pyright: ignore[reportUnknownArgumentType]
+        elif isinstance(value, list):
+            for i, e in enumerate(value):  # pyright: ignore[reportUnknownVariableType, reportUnknownArgumentType]
+                if isinstance(e, dict):
+                    value[i] = deep_walk_dict(e, application)  # pyright: ignore[reportUnknownArgumentType]
+            d[key] = value
         else:
             d[key] = application(key, value)  # pyright: ignore[reportArgumentType]
     return d
@@ -99,7 +105,7 @@ async def patch(config: dict[str, Any]) -> None:
 
         def regexp_replaces(value: str) -> str:
             for exp in DEFAULT_SCRUB_REGEXP:
-                value, _ = exp.sub("****", value)
+                value, *_ = exp.sub("****", value)
             return value
 
         def before(event: Event, hint: Hint) -> Event | None:
@@ -115,7 +121,7 @@ async def patch(config: dict[str, Any]) -> None:
             data_collection={
                 "stack_frame_variables": {
                     "mode": "denylist",
-                    "terms": [*DEFAULT_PII_DENYLIST, *DEFAULT_DENYLIST, *(sentry_config.get("denylist") or ())],
+                    "terms": [*DEFAULT_PII_DENYLIST, *DEFAULT_DENYLIST, *ADDITIONAL_DENYLIST, *(sentry_config.get("denylist") or ())],
                 },
             },
             before_send=before,
