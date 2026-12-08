@@ -102,7 +102,6 @@ StorageConfig = Annotated[
 
 class DbExtraApp(BaseModel):
     url: str | None = None
-    database: str | None = None
     params: dict[str, object] | None = None
     models: list[str] = []
     s3: StorageConfig | None = None

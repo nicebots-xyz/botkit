@@ -102,7 +102,7 @@ db:
         - my_project.analytics.models
 ```
 
-Extra apps without **`url`** connect with the main **`url`**. Set **`database`** to keep its host and credentials but use another database on the same server:
+Extra apps without **`url`** connect with the main **`url`**. Set **`params.database`** to keep its host and credentials but use another database on the same server:
 
 ```yaml
 db:
@@ -110,18 +110,13 @@ db:
   url: "postgres://user:pass@localhost:5432/main"
   extra_apps:
     analytics:
-      database: analytics
+      params:
+        database: analytics
       models:
         - my_project.analytics.models
 ```
 
-| Key | Default | Role |
-|-----|---------|------|
-| `url` | `db.url` | PostgreSQL connection URL |
-| `database` | optional | Database replacing the one in the URL |
-| `params` | optional | Extra query parameters, including `ssl` |
-| `models` | `[]` | Model modules of the app |
-| `s3` | `db.s3` | S3 storage of the app |
+An extra app does not inherit the top-level **`params`**, apart from **`ssl`**, so repeat the other ones it needs.
 
 ## Optional field types
 

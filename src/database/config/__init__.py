@@ -14,14 +14,7 @@ from tortoise import Tortoise
 from tortoise_extensions.s3 import LocalStorage, MemoryStorage, S3Storage, Storage, init_storages
 
 from src.config import config
-from src.config.models import (
-    DbConfig,
-    DbExtraApp,
-    LocalStorageConfig,
-    MemoryStorageConfig,
-    S3StorageConfig,
-    StorageConfig,
-)
+from src.config.models import DbConfig, LocalStorageConfig, MemoryStorageConfig, S3StorageConfig, StorageConfig
 
 logger = getLogger("bot").getChild("database")
 
@@ -128,39 +121,15 @@ def use_ssl(params: dict[str, object] | None, default: bool = False) -> bool:
     return bool(params["ssl"])
 
 
-def replace_database(url: str, database: str | None) -> str:
-    """Point a connection URL at another database on the same server.
-
-    Args:
-        url: The connection URL, whose host, credentials and query are kept.
-        database: The database to use instead of the one in `url`, or `None` to keep it.
-
-    Returns:
-        The URL with its path replaced by `database`.
-
-    """
-    if database is None:
-        return url
-    return urlparse(url)._replace(path="/" + database).geturl()
-
-
-def get_app_url(app: DbExtraApp, db: DbConfig) -> tuple[str, bool]:
-    """Build the connection URL of an extra app and tell whether it uses SSL.
-
-    Args:
-        app: The extra app configuration.
-        db: The database configuration, whose `url` is used when the app has none.
-
-    Returns:
-        The connection URL with the app's database and params applied, and whether it uses SSL.
-
-    """
-    url: str = replace_database(app.url or db.url, app.database)
-    return apply_params(url, app.params), use_ssl(app.params, use_ssl(db.params))
-
-
 def get_app_url_mapping() -> dict[str, tuple[str, bool]]:
-    return {app_name: get_app_url(app_config, config.db) for app_name, app_config in config.db.extra_apps.items()}
+    default_ssl: bool = use_ssl(config.db.params)
+    return {
+        app_name: (
+            apply_params(app_config.url or config.db.url, app_config.params),
+            use_ssl(app_config.params, default_ssl),
+        )
+        for app_name, app_config in config.db.extra_apps.items()
+    }
 
 
 def get_url_apps_mapping() -> dict[tuple[str, bool], list[str]]:
