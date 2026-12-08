@@ -102,6 +102,27 @@ db:
         - my_project.analytics.models
 ```
 
+Extra apps without **`url`** connect with the main **`url`**. Set **`database`** to keep its host and credentials but use another database on the same server:
+
+```yaml
+db:
+  enabled: true
+  url: "postgres://user:pass@localhost:5432/main"
+  extra_apps:
+    analytics:
+      database: analytics
+      models:
+        - my_project.analytics.models
+```
+
+| Key | Default | Role |
+|-----|---------|------|
+| `url` | `db.url` | PostgreSQL connection URL |
+| `database` | optional | Database replacing the one in the URL |
+| `params` | optional | Extra query parameters, including `ssl` |
+| `models` | `[]` | Model modules of the app |
+| `s3` | `db.s3` | S3 storage of the app |
+
 ## Optional field types
 
 For typed JSON columns, UUID v6+ primary keys or S3 columns, see **[tortoise-extensions](https://docs.nicebots.xyz/tortoise-extensions/)** — add it as a dependency and use its fields in your models like any other library.
