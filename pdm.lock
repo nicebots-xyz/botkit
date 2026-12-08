@@ -5,44 +5,43 @@
 groups = ["default", "dev", "docs"]
 strategy = ["inherit_metadata"]
 lock_version = "4.6.0"
-content_hash = "sha256:726acf3d79803e740a2c4ba0213c006b6eb8ea96b9515a9d8d8766dbaa3b9def"
+content_hash = "sha256:e51aecf6bf358adac165c7ce37490fd5bc547c506ef66c2361bd8a9185d832b9"
 
 [[metadata.targets]]
 requires_python = "==3.12.*"
 
 [[package]]
 name = "aerich"
-version = "0.8.2"
-requires_python = ">=3.8"
+version = "0.10.1"
+requires_python = ">=3.10"
 summary = "A database migrations tool for Tortoise ORM."
 groups = ["default"]
 dependencies = [
-    "asyncclick<9.0.0,>=8.1.7",
+    "anyio<5.0.0,>=3.6.2",
+    "asyncclick<9.0.0,>=8.3.0",
     "dictdiffer<1.0.0,>=0.9.0",
-    "eval-type-backport<1.0.0,>=0.2.2; python_version < \"3.10\"",
-    "pydantic!=2.1.0,!=2.7.0,<3.0.0,>=2.0.2",
-    "tortoise-orm<1.0.0,>=0.21.0; python_version < \"4.0\"",
+    "tortoise-orm!=1.0.0,<2.0.0,>=0.25.0",
 ]
 files = [
-    {file = "aerich-0.8.2-py3-none-any.whl", hash = "sha256:c1000cebd8525a1310a0cf0ea7d9a03cc2529413f182e90f08a6c6f4f61edcda"},
-    {file = "aerich-0.8.2.tar.gz", hash = "sha256:0ed2b15bb017785d17323329e5448b4b12fcfec08a20932626c12aa59a8378d6"},
+    {file = "aerich-0.10.1-py3-none-any.whl", hash = "sha256:d8c6b67df6c701f6aa9775e3393d9458d119d2e12411e140a305a586e22b88a0"},
+    {file = "aerich-0.10.1.tar.gz", hash = "sha256:d090b486de5f632a8c8e349e9227d076b26ba6ffabb522732bb681a9bc2e81e5"},
 ]
 
 [[package]]
 name = "aerich"
-version = "0.8.2"
+version = "0.10.1"
 extras = ["toml"]
-requires_python = ">=3.8"
+requires_python = ">=3.10"
 summary = "A database migrations tool for Tortoise ORM."
 groups = ["default"]
 dependencies = [
-    "aerich==0.8.2,~=0.8.1",
+    "aerich==0.10.1,~=0.10.1",
     "tomli-w<2.0.0,>=1.1.0; python_version >= \"3.11\" and extra == \"toml\"",
     "tomlkit<1.0.0,>=0.11.4; python_version < \"3.11\" and extra == \"toml\"",
 ]
 files = [
-    {file = "aerich-0.8.2-py3-none-any.whl", hash = "sha256:c1000cebd8525a1310a0cf0ea7d9a03cc2529413f182e90f08a6c6f4f61edcda"},
-    {file = "aerich-0.8.2.tar.gz", hash = "sha256:0ed2b15bb017785d17323329e5448b4b12fcfec08a20932626c12aa59a8378d6"},
+    {file = "aerich-0.10.1-py3-none-any.whl", hash = "sha256:d8c6b67df6c701f6aa9775e3393d9458d119d2e12411e140a305a586e22b88a0"},
+    {file = "aerich-0.10.1.tar.gz", hash = "sha256:d090b486de5f632a8c8e349e9227d076b26ba6ffabb522732bb681a9bc2e81e5"},
 ]
 
 [[package]]
@@ -330,7 +329,7 @@ version = "0.4.6"
 requires_python = "!=3.0.*,!=3.1.*,!=3.2.*,!=3.3.*,!=3.4.*,!=3.5.*,!=3.6.*,>=2.7"
 summary = "Cross-platform colored terminal text."
 groups = ["default", "dev", "docs"]
-marker = "sys_platform == \"win32\" or platform_system == \"Windows\""
+marker = "platform_system == \"Windows\" or sys_platform == \"win32\""
 files = [
     {file = "colorama-0.4.6-py2.py3-none-any.whl", hash = "sha256:4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6"},
     {file = "colorama-0.4.6.tar.gz", hash = "sha256:08695f5cb7ed6e0531a20572697297273c47b8cae5a63ffc6d6ed5c201be6e44"},
