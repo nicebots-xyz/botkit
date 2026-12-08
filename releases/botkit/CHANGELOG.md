@@ -1,3 +1,68 @@
+## botkit@0.5.0
+
+### Remove prefix and bridge commands
+
+Botkit now runs on a plain `discord.Bot` and only supports application commands. The `bot.prefix` setting is gone and is ignored if still present, and the bot never requests the `message_content` intent.
+
+Breaking changes for extensions:
+
+- `custom.ExtContext` and the `custom.Context` alias are removed, use `custom.ApplicationContext`.
+- `custom.ApplicationContext` extends `discord.ApplicationContext` instead of `bridge.BridgeApplicationContext`.
+- `CooldownExceeded` extends `discord.CheckFailure` instead of `commands.CheckFailure`.
+- `nice_errors` no longer listens to `on_command_error`.
+- Cogs should extend `discord.Cog` instead of `commands.Cog`.
+
+### Translation stubs sit next to their translations
+
+`pdm run i18n-stubs` writes each translation file's stub as the Python module at the same path, so `my_ext/translations.yml` is typed by `my_ext/translations.py`. In a `translations/` folder, every file gets its own module, such as `translations/commands/ping.py` for `translations/commands/ping.yml`, and the folders leading to them become packages. An extension without translations of its own gets its stubs next to the centralized file, as `src/translations/my_ext.py`. Stubs left without translations are removed, and `--check` reports them.
+
+Breaking changes:
+
+- `translation_types.py` is now `translations.py`, so `from .translation_types import PingCommandStrings` becomes `from .translations import PingCommandStrings`.
+- A translations folder no longer turns its subfolders without any YAML file into keys, so the `__pycache__` of its stubs is ignored.
+
+### Bots can override the translations of an extension
+
+An extension's own `translations.yml` now defines its strings and its stubs, and a bot adapts them for itself in `src/translations/<extension>.yml`. Both are merged, so an override only needs the strings and locales it changes, and shared extensions keep the same stubs in every bot. Overrides may not use format arguments that the extension's `en-US` text does not, so that its typed `format` stays correct.
+
+Breaking changes:
+
+- `src/translations/<extension>.yml` is merged over the extension's own translations, where it used to be ignored when both existed.
+- `i18n.find_translation_file` is replaced by `i18n.find_translation_files`, which returns every layer, and `i18n.load_translation` accepts several paths.
+
+### Sentry SDK 3 with scrubbed Discord URLs
+
+`nice_errors` now runs on Sentry SDK 3. Discord CDN and media URLs are replaced with `****` everywhere in an error event, including stack frame variables, exception messages and breadcrumbs, so their signed attachment links never reach Sentry.
+
+Stack frame variables whose name contains a sensitive term, such as `token` or `password`, are filtered as before. The new `sentry.denylist` setting adds terms of your own, matched the same way. The `args`, `kwargs`, `t`, `translations`, `headers` and `json` variables are always filtered by their exact name, so they no longer fill events while `event_name` or `json_data` stay visible.
+
+Breaking changes:
+
+- `sentry-sdk` 3 is required.
+- Dependencies now have upper bounds. `fastapi` is pinned to 0.111, `uvicorn` to 0.30, `aerich` to 0.8 and `aiocache` to 0.12, and `py-cord` requires at least 2.8.1.
+
+### Upgrade actions/setup-node action to v7.2.0
+
+
+
+### Upgrade dependency aerich to ~=0.10.1
+
+
+
+### Upgrade amannn/action-semantic-pull-request action to v6.1.4
+
+
+
+### Upgrade dataaxiom/ghcr-cleanup-action action to v1.3.0
+
+
+
+### Upgrade dependency fastapi to ~=0.165.0
+
+
+
+### Upgrade pnpm to v12.25.1
+
 ## botkit@0.4.0
 
 ### Spend fewer CI minutes on pull requests
