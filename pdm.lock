@@ -5,7 +5,7 @@
 groups = ["default", "dev", "docs"]
 strategy = ["inherit_metadata"]
 lock_version = "4.6.0"
-content_hash = "sha256:1d499faf70d7add5445efdcd14141f2858fbde90860816d61c3f1b3a09457a38"
+content_hash = "sha256:4fa39f5ac3c477392667fedd786120c603bd90933ce9bef92737a7ac610e49bb"
 
 [[metadata.targets]]
 requires_python = "==3.12.*"
@@ -1364,7 +1364,7 @@ files = [
 
 [[package]]
 name = "uvicorn"
-version = "0.55.0"
+version = "0.56.0"
 requires_python = ">=3.11"
 summary = "The lightning-fast ASGI server."
 groups = ["default"]
@@ -1373,13 +1373,13 @@ dependencies = [
     "h11>=0.8",
 ]
 files = [
-    {file = "uvicorn-0.55.0-py3-none-any.whl", hash = "sha256:bee604c5af6e15fb0584913c632b222c09db1048c26fc05053203207c4b9e37d"},
-    {file = "uvicorn-0.55.0.tar.gz", hash = "sha256:b65ae5f0f30cdcbc26a104b93d7d19723aa5f46fec3915a6c247d5795449331c"},
+    {file = "uvicorn-0.56.0-py3-none-any.whl", hash = "sha256:978b4f27e7959078085df9213cc290aa1e3eb03de47dbee9dc3522dbd861827d"},
+    {file = "uvicorn-0.56.0.tar.gz", hash = "sha256:060a22a20146effda0dc29a84b500504a5645f357b796f2e53c075b39c3ca440"},
 ]
 
 [[package]]
 name = "uvicorn"
-version = "0.55.0"
+version = "0.56.0"
 extras = ["standard"]
 requires_python = ">=3.11"
 summary = "The lightning-fast ASGI server."
@@ -1388,14 +1388,14 @@ dependencies = [
     "httptools>=0.8.0; extra == \"standard\"",
     "python-dotenv>=0.13; extra == \"standard\"",
     "pyyaml>=5.1; extra == \"standard\"",
-    "uvicorn==0.55.0,~=0.55.0",
+    "uvicorn==0.56.0,~=0.56.0",
     "uvloop>=0.15.1; (sys_platform != \"cygwin\" and sys_platform != \"win32\") and platform_python_implementation != \"PyPy\" and extra == \"standard\"",
     "watchfiles>=0.20; extra == \"standard\"",
     "websockets>=13.0; extra == \"standard\"",
 ]
 files = [
-    {file = "uvicorn-0.55.0-py3-none-any.whl", hash = "sha256:bee604c5af6e15fb0584913c632b222c09db1048c26fc05053203207c4b9e37d"},
-    {file = "uvicorn-0.55.0.tar.gz", hash = "sha256:b65ae5f0f30cdcbc26a104b93d7d19723aa5f46fec3915a6c247d5795449331c"},
+    {file = "uvicorn-0.56.0-py3-none-any.whl", hash = "sha256:978b4f27e7959078085df9213cc290aa1e3eb03de47dbee9dc3522dbd861827d"},
+    {file = "uvicorn-0.56.0.tar.gz", hash = "sha256:060a22a20146effda0dc29a84b500504a5645f357b796f2e53c075b39c3ca440"},
 ]
 
 [[package]]
