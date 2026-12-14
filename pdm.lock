@@ -5,7 +5,7 @@
 groups = ["default", "dev", "docs"]
 strategy = ["inherit_metadata"]
 lock_version = "4.6.0"
-content_hash = "sha256:62cf7c2eb13c66c8447c7e43f4b8f2e8207f42a4e4cf2dec90522587a68e0eec"
+content_hash = "sha256:1d499faf70d7add5445efdcd14141f2858fbde90860816d61c3f1b3a09457a38"
 
 [[metadata.targets]]
 requires_python = "==3.12.*"
@@ -1364,40 +1364,38 @@ files = [
 
 [[package]]
 name = "uvicorn"
-version = "0.30.6"
-requires_python = ">=3.8"
+version = "0.55.0"
+requires_python = ">=3.11"
 summary = "The lightning-fast ASGI server."
 groups = ["default"]
 dependencies = [
     "click>=7.0",
     "h11>=0.8",
-    "typing-extensions>=4.0; python_version < \"3.11\"",
 ]
 files = [
-    {file = "uvicorn-0.30.6-py3-none-any.whl", hash = "sha256:65fd46fe3fda5bdc1b03b94eb634923ff18cd35b2f084813ea79d1f103f711b5"},
-    {file = "uvicorn-0.30.6.tar.gz", hash = "sha256:4b15decdda1e72be08209e860a1e10e92439ad5b97cf44cc945fcbee66fc5788"},
+    {file = "uvicorn-0.55.0-py3-none-any.whl", hash = "sha256:bee604c5af6e15fb0584913c632b222c09db1048c26fc05053203207c4b9e37d"},
+    {file = "uvicorn-0.55.0.tar.gz", hash = "sha256:b65ae5f0f30cdcbc26a104b93d7d19723aa5f46fec3915a6c247d5795449331c"},
 ]
 
 [[package]]
 name = "uvicorn"
-version = "0.30.6"
+version = "0.55.0"
 extras = ["standard"]
-requires_python = ">=3.8"
+requires_python = ">=3.11"
 summary = "The lightning-fast ASGI server."
 groups = ["default"]
 dependencies = [
-    "colorama>=0.4; sys_platform == \"win32\" and extra == \"standard\"",
-    "httptools>=0.5.0; extra == \"standard\"",
+    "httptools>=0.8.0; extra == \"standard\"",
     "python-dotenv>=0.13; extra == \"standard\"",
     "pyyaml>=5.1; extra == \"standard\"",
-    "uvicorn==0.30.6,~=0.30.0",
-    "uvloop!=0.15.0,!=0.15.1,>=0.14.0; (sys_platform != \"cygwin\" and sys_platform != \"win32\") and platform_python_implementation != \"PyPy\" and extra == \"standard\"",
-    "watchfiles>=0.13; extra == \"standard\"",
-    "websockets>=10.4; extra == \"standard\"",
+    "uvicorn==0.55.0,~=0.55.0",
+    "uvloop>=0.15.1; (sys_platform != \"cygwin\" and sys_platform != \"win32\") and platform_python_implementation != \"PyPy\" and extra == \"standard\"",
+    "watchfiles>=0.20; extra == \"standard\"",
+    "websockets>=13.0; extra == \"standard\"",
 ]
 files = [
-    {file = "uvicorn-0.30.6-py3-none-any.whl", hash = "sha256:65fd46fe3fda5bdc1b03b94eb634923ff18cd35b2f084813ea79d1f103f711b5"},
-    {file = "uvicorn-0.30.6.tar.gz", hash = "sha256:4b15decdda1e72be08209e860a1e10e92439ad5b97cf44cc945fcbee66fc5788"},
+    {file = "uvicorn-0.55.0-py3-none-any.whl", hash = "sha256:bee604c5af6e15fb0584913c632b222c09db1048c26fc05053203207c4b9e37d"},
+    {file = "uvicorn-0.55.0.tar.gz", hash = "sha256:b65ae5f0f30cdcbc26a104b93d7d19723aa5f46fec3915a6c247d5795449331c"},
 ]
 
 [[package]]
