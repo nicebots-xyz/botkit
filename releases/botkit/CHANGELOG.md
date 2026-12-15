@@ -1,3 +1,11 @@
+## botkit@0.5.1
+
+### Upgrade pnpm to v12.28.0
+
+
+
+### Upgrade dependency uvicorn to ~=0.55.0
+
 ## botkit@0.5.0
 
 ### Remove prefix and bridge commands
