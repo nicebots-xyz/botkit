@@ -3,4 +3,4 @@ packages:
   botkit: patch
 ---
 
-### Upgrade dependency uvicorn to ~=0.55.0
+### Upgrade dependency uvicorn to ~=0.57.0
