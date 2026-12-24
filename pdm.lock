@@ -5,7 +5,7 @@
 groups = ["default", "dev", "docs"]
 strategy = ["inherit_metadata"]
 lock_version = "4.6.0"
-content_hash = "sha256:a16584fc3a17fe5952bedb23167752573d75cd34aa101f01768b7dd94716d538"
+content_hash = "sha256:e736aaec3adb7f677bde2ee2cb843108f8b91f512d290be98c525b53c31663b6"
 
 [[metadata.targets]]
 requires_python = "==3.12.*"
@@ -276,13 +276,13 @@ files = [
 
 [[package]]
 name = "cachetools"
-version = "7.3.6"
-requires_python = ">=3.10"
+version = "8.0.5"
+requires_python = ">=3.11"
 summary = "Extensible memoizing collections and decorators"
 groups = ["default"]
 files = [
-    {file = "cachetools-7.3.6-py3-none-any.whl", hash = "sha256:93d62f8014df81de88139ebf3dff42534e0d448f69369d1817d9f4eca11f0162"},
-    {file = "cachetools-7.3.6.tar.gz", hash = "sha256:19ffdb620f3bca019c2d504537644053200307889a2da225ce7bc1ab769ab309"},
+    {file = "cachetools-8.0.5-py3-none-any.whl", hash = "sha256:bfde872a3964b249d4d8ff61a426010e44b2fa95c1984685831f84ceb678dca6"},
+    {file = "cachetools-8.0.5.tar.gz", hash = "sha256:cc2dbc2ee6c37e275b479eb2d3600582ac084a2018c19d2365be32f039264300"},
 ]
 
 [[package]]
