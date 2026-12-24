@@ -1,3 +1,23 @@
+## botkit@0.5.1
+
+### Upgrade actions/upload-pages-artifact digest to 184611a
+
+
+
+### Upgrade dependency fastapi to ~=0.168.1
+
+
+
+### Upgrade pnpm to v12.30.0
+
+
+
+### Upgrade dependency tegami to v1.5.1
+
+
+
+### Upgrade dependency uvicorn to ~=0.58.0
+
 ## botkit@0.5.0
 
 ### Remove prefix and bridge commands
