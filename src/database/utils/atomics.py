@@ -16,8 +16,8 @@ def atomic[F: Callable[..., Any]](connection_name: str | None = None) -> Callabl
     return t_atomic(APP_CONNECTION_MAPPING[connection_name or "models"])
 
 
-def in_transaction(app_name: str | None = None) -> TransactionContext:  # pyright: ignore[reportMissingTypeArgument, reportUnknownParameterType]
-    return t_in_transaction(APP_CONNECTION_MAPPING[app_name or "models"])  # pyright: ignore[reportUnknownVariableType]
+def in_transaction(app_name: str | None = None) -> TransactionContext:
+    return t_in_transaction(APP_CONNECTION_MAPPING[app_name or "models"])
 
 
 __all__ = ("atomic", "in_transaction")
