@@ -2,55 +2,141 @@
 SPDX-License-Identifier: MIT
 Copyright: 2024-2026 NiceBots.xyz
 -->
-# Database (optional)
 
-Botkit works without a database. Enable **`db`** when you need PostgreSQL persistence with **Tortoise ORM** and **Aerich** migrations.
+# Database
 
-## Enable
+Botkit works fine without a database. Turn it on when your bot needs to remember things
+between restarts — user preferences, guild settings, that kind of stuff.
+
+## Getting started
 
 ```yaml
 db:
   enabled: true
   url: "postgres://user:pass@host:5432/dbname"
-  params: {}
-  extra_apps: {}
 ```
 
-| Key | Default | Role |
-|-----|---------|------|
-| `enabled` | `false` | Turn on database at startup |
-| `url` | `""` | PostgreSQL connection URL |
-| `params` | optional | Extra query parameters (see SSL) |
-| `extra_apps` | `{}` | Additional databases / model packages |
-| `s3` | optional | S3 storage for the main app (see S3) |
+That's it. On startup, Botkit applies any pending migrations and connects. If the
+database is unreachable, the bot won't start — better to fail fast than serve stale
+data.
 
-On each start, Botkit applies pending **migrations** automatically, then connects. If migration or connection fails, the bot does not start.
+## SSL / TLS
 
-## SSL
+Some Postgres providers (Supabase, Neon, managed hosting) require verified TLS
+connections. If yours does, you'll need to tell Botkit which certificate to trust.
 
-For providers that require verified TLS, set **`ssl: true`** under **`params`** and place the CA certificate at:
-
-```
-.postgres/root.crt
-```
-
-(project root)
-
-Each entry in **`extra_apps`** can set its own **`params.ssl`** to override this per connection. When it is omitted, the connection follows the top-level **`params.ssl`**.
+The simplest case — your provider gives you a CA certificate file:
 
 ```yaml
 db:
-  url: "postgres://user:pass@haproxy:5000/main"
-  extra_apps:
-    analytics:
-      url: "postgres://user:pass@other-host:5432/analytics"
-      params:
-        ssl: true
+  url: "postgres://user:pass@host:5432/dbname"
+  ssl:
+    enabled: true
+    cert_path: "/path/to/ca.crt"
 ```
 
-## S3
+By default, **only** that certificate is trusted. System CAs are ignored. This is
+deliberate: if you're pinning a specific CA, you probably don't want some random system
+cert silently being accepted too.
 
-Columns declared with **`S3Field`** from [tortoise-extensions](https://docs.nicebots.xyz/tortoise-extensions/) store their content in S3-compatible storage. Each Tortoise app gets its own storage: the main app uses **`db.s3`**, and each entry in **`extra_apps`** uses its own **`s3`**, falling back to **`db.s3`**.
+If you also want to trust system CAs alongside your custom cert:
+
+```yaml
+db:
+  ssl:
+    enabled: true
+    cert_path: "/path/to/ca.crt"
+    system_certs: true
+```
+
+And if you just want to use the system CA bundle (no custom cert):
+
+```yaml
+db:
+  ssl:
+    enabled: true
+    system_certs: true
+```
+
+## Multiple databases
+
+Need to split data across databases? Register extra apps:
+
+```yaml
+db:
+  url: "postgres://user:pass@localhost:5432/main"
+  extra_apps:
+    analytics:
+      url: "postgres://user:pass@localhost:5432/analytics"
+      models:
+        - my_project.analytics.models
+```
+
+Each extra app gets its own connection. Apps pointing at the same database share one.
+
+### Same server, different database
+
+If the extra app is on the same Postgres server, you don't need to repeat the whole URL.
+Just override the database name:
+
+```yaml
+db:
+  url: "postgres://user:pass@localhost:5432/main"
+  extra_apps:
+    analytics:
+      params:
+        database: analytics
+      models:
+        - my_project.analytics.models
+```
+
+### How params and SSL inherit
+
+Extra apps inherit the top-level `params` and `ssl`. Anything you set at the app level
+overrides the top-level value for that key. So this:
+
+```yaml
+db:
+  url: "postgres://user:pass@localhost:5432/main"
+  params:
+    min_size: 2
+    max_size: 20
+  extra_apps:
+    analytics:
+      params:
+        max_size: 10 # overrides top-level max_size, inherits min_size: 2
+      models:
+        - my_project.analytics.models
+```
+
+gives the analytics app `min_size: 2, max_size: 10`. The main app keeps
+`min_size: 2, max_size: 20`.
+
+> **Warning** Inheritance can create invalid combinations. If the top level sets
+> `min_size: 6` and an app overrides `max_size: 5`, you get `min_size: 6, max_size: 5` —
+> which the driver will reject at connection time. Always check that inherited values
+> still make sense together.
+
+Same deal with SSL — set it once at the top level and every app uses it, unless an app
+needs something different.
+
+## S3 file storage
+
+Want to store files (avatars, attachments, exports) in S3-compatible storage instead of
+the database? Use `S3Field` from
+[tortoise-extensions](https://docs.nicebots.xyz/tortoise-extensions/):
+
+```yaml
+db:
+  s3:
+    endpoint: "s3.example.com"
+    bucket: "my-bot-files"
+    access_key: "..."
+    secret_key: "..."
+```
+
+The database column stores a key; the actual bytes live in S3. Each app can have its own
+storage, or share the top-level one:
 
 ```yaml
 db:
@@ -66,58 +152,45 @@ db:
         bucket: "analytics"
         access_key: "..."
         secret_key: "..."
-        ssl: false
+        ssl: false # plain http for local minio
 ```
 
-| Key | Default | Role |
-|-----|---------|------|
-| `type` | `s3` | `s3`, `memory` (in-process, for tests) or `local` (files on disk) |
-| `path` | required for `local` | Directory holding the objects |
-| `endpoint` | required for `s3` | Host and optional port, without scheme |
-| `bucket` | required for `s3` | Bucket holding the objects |
-| `access_key` / `secret_key` | required for `s3` | Credentials |
-| `region` | optional | Signing region |
-| `ssl` | `true` | `https` when `true`, plain `http` when `false` |
-
-Secrets can come from the environment, e.g. **`BOTKIT__DB__S3__SECRET_KEY`**. Setting **`BOTKIT__DB__S3__TYPE=memory`** swaps a storage for an in-memory one, e.g. in tests.
-
-## Models
-
-Define models in **`src/database/models/`** and extend the included stubs (`Guild`, `User`, etc.) as needed.
-
-Create migrations during development with the **Aerich CLI** (configured in **`pyproject.toml`**). Botkit only **applies** migrations at runtime — it does not generate new migration files for you.
-
-## Multiple databases
-
-Register extra Tortoise apps with different URLs:
+For tests, swap in an in-memory storage — no S3 needed:
 
 ```yaml
 db:
-  enabled: true
-  url: "postgres://user:pass@localhost:5432/main"
-  extra_apps:
-    analytics:
-      url: "postgres://user:pass@localhost:5432/analytics"
-      models:
-        - my_project.analytics.models
+  s3:
+    type: memory
 ```
 
-Extra apps without **`url`** connect with the main **`url`**. Set **`params.database`** to keep its host and credentials but use another database on the same server:
+Or use a local directory:
 
 ```yaml
 db:
-  enabled: true
-  url: "postgres://user:pass@localhost:5432/main"
-  extra_apps:
-    analytics:
-      params:
-        database: analytics
-      models:
-        - my_project.analytics.models
+  s3:
+    type: local
+    path: "./test-objects"
 ```
 
-An extra app does not inherit the top-level **`params`**, apart from **`ssl`**, so repeat the other ones it needs.
+Secrets can come from the environment, e.g. `BOTKIT__DB__S3__SECRET_KEY`.
+
+## Models and migrations
+
+Define models in `src/database/models/`. Two stubs are included (`Guild`, `User`) —
+extend them or add your own.
+
+When you change a model, generate a migration:
+
+```bash
+tortoise makemigrations
+```
+
+Botkit applies migrations automatically on startup. It never generates them for you —
+that's a development-time task.
 
 ## Optional field types
 
-For typed JSON columns, UUID v6+ primary keys or S3 columns, see **[tortoise-extensions](https://docs.nicebots.xyz/tortoise-extensions/)** — add it as a dependency and use its fields in your models like any other library.
+[tortoise-extensions](https://docs.nicebots.xyz/tortoise-extensions/) provides extra
+field types: validated JSON columns (`PydanticJSONField`), UUID v7 primary keys
+(`FutureUUIDField`), and S3-backed columns (`S3Field`). Install it and use them like any
+other Tortoise field.

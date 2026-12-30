@@ -88,7 +88,7 @@ class LocalStorageConfig(BaseModel):
 
 def _storage_type(value: object) -> str:
     if isinstance(value, dict):
-        return str(value.get("type", "s3"))  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
+        return str(value.get("type", "s3"))  # pyright: ignore[reportUnknownArgumentType]
     return str(getattr(value, "type", "s3"))
 
 
@@ -100,11 +100,18 @@ StorageConfig = Annotated[
 ]
 
 
+class DbSSLConfig(BaseModel):
+    enabled: bool = False
+    cert_path: str | None = None
+    system_certs: bool = False
+
+
 class DbExtraApp(BaseModel):
     url: str | None = None
     params: dict[str, object] | None = None
     models: list[str] = []
     s3: StorageConfig | None = None
+    ssl: DbSSLConfig | None = None
 
 
 class DbConfig(BaseModel):
@@ -113,6 +120,7 @@ class DbConfig(BaseModel):
     params: dict[str, object] | None = None
     extra_apps: dict[str, DbExtraApp] = {}
     s3: StorageConfig | None = None
+    ssl: DbSSLConfig | None = None
 
 
 class Config(BaseModel):
