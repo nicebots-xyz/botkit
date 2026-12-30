@@ -88,7 +88,7 @@ class LocalStorageConfig(BaseModel):
 
 def _storage_type(value: object) -> str:
     if isinstance(value, dict):
-        return str(value.get("type", "s3"))  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
+        return str(value.get("type", "s3"))  # pyright: ignore[reportUnknownArgumentType]
     return str(getattr(value, "type", "s3"))
 
 
@@ -100,11 +100,26 @@ StorageConfig = Annotated[
 ]
 
 
+class DbSSLConfig(BaseModel):
+    """SSL/TLS configuration for database connections.
+
+    When ``enabled`` is set, the connection uses verified TLS. A custom CA
+    certificate can be provided via ``cert_path``. By default, only the custom
+    certificate is trusted (``system_certs=False``); set ``system_certs=True``
+    to also trust the system CA bundle alongside it.
+    """
+
+    enabled: bool = False
+    cert_path: str | None = None
+    system_certs: bool = False
+
+
 class DbExtraApp(BaseModel):
     url: str | None = None
     params: dict[str, object] | None = None
     models: list[str] = []
     s3: StorageConfig | None = None
+    ssl: DbSSLConfig | None = None
 
 
 class DbConfig(BaseModel):
@@ -113,6 +128,7 @@ class DbConfig(BaseModel):
     params: dict[str, object] | None = None
     extra_apps: dict[str, DbExtraApp] = {}
     s3: StorageConfig | None = None
+    ssl: DbSSLConfig | None = None
 
 
 class Config(BaseModel):
