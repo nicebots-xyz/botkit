@@ -67,7 +67,6 @@ docs = [
 venvPath = "."
 venv = ".venv"
 reportAny = false
-reportExplicitAny = false
 reportUnusedCallResult = false
 reportUnknownMemberType = false
 reportMissingTypeStubs = false
