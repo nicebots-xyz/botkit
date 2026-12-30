@@ -5,44 +5,10 @@
 groups = ["default", "dev", "docs"]
 strategy = ["inherit_metadata"]
 lock_version = "4.6.0"
-content_hash = "sha256:a16584fc3a17fe5952bedb23167752573d75cd34aa101f01768b7dd94716d538"
+content_hash = "sha256:67d75eff39f21057fe12ee69d6e177f0f99f0d8330d51a849767ae096ad969e7"
 
 [[metadata.targets]]
 requires_python = "==3.12.*"
-
-[[package]]
-name = "aerich"
-version = "0.10.1"
-requires_python = ">=3.10"
-summary = "A database migrations tool for Tortoise ORM."
-groups = ["default"]
-dependencies = [
-    "anyio<5.0.0,>=3.6.2",
-    "asyncclick<9.0.0,>=8.3.0",
-    "dictdiffer<1.0.0,>=0.9.0",
-    "tortoise-orm!=1.0.0,<2.0.0,>=0.25.0",
-]
-files = [
-    {file = "aerich-0.10.1-py3-none-any.whl", hash = "sha256:d8c6b67df6c701f6aa9775e3393d9458d119d2e12411e140a305a586e22b88a0"},
-    {file = "aerich-0.10.1.tar.gz", hash = "sha256:d090b486de5f632a8c8e349e9227d076b26ba6ffabb522732bb681a9bc2e81e5"},
-]
-
-[[package]]
-name = "aerich"
-version = "0.10.1"
-extras = ["toml"]
-requires_python = ">=3.10"
-summary = "A database migrations tool for Tortoise ORM."
-groups = ["default"]
-dependencies = [
-    "aerich==0.10.1,~=0.10.1",
-    "tomli-w<2.0.0,>=1.1.0; python_version >= \"3.11\" and extra == \"toml\"",
-    "tomlkit<1.0.0,>=0.11.4; python_version < \"3.11\" and extra == \"toml\"",
-]
-files = [
-    {file = "aerich-0.10.1-py3-none-any.whl", hash = "sha256:d8c6b67df6c701f6aa9775e3393d9458d119d2e12411e140a305a586e22b88a0"},
-    {file = "aerich-0.10.1.tar.gz", hash = "sha256:d090b486de5f632a8c8e349e9227d076b26ba6ffabb522732bb681a9bc2e81e5"},
-]
 
 [[package]]
 name = "aiocache"
@@ -199,20 +165,6 @@ files = [
 ]
 
 [[package]]
-name = "asyncclick"
-version = "8.4.2.1"
-requires_python = ">=3.11"
-summary = "Composable command line interface toolkit, async fork"
-groups = ["default"]
-dependencies = [
-    "colorama; platform_system == \"Windows\"",
-]
-files = [
-    {file = "asyncclick-8.4.2.1-py3-none-any.whl", hash = "sha256:dbd533769c4e3ce831c05394027ea1cd606c09688e18abab13dbcfbf7dc5a142"},
-    {file = "asyncclick-8.4.2.1.tar.gz", hash = "sha256:8f259376ae8d4fcd91961c8ad3e85e9b63c9cf181a122201c7dfed3d7f6024b8"},
-]
-
-[[package]]
 name = "asyncpg"
 version = "0.32.0"
 requires_python = ">=3.9.0"
@@ -328,7 +280,7 @@ name = "colorama"
 version = "0.4.6"
 requires_python = "!=3.0.*,!=3.1.*,!=3.2.*,!=3.3.*,!=3.4.*,!=3.5.*,!=3.6.*,>=2.7"
 summary = "Cross-platform colored terminal text."
-groups = ["default", "dev", "docs"]
+groups = ["dev", "docs"]
 marker = "sys_platform == \"win32\" or platform_system == \"Windows\""
 files = [
     {file = "colorama-0.4.6-py2.py3-none-any.whl", hash = "sha256:4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6"},
@@ -361,17 +313,6 @@ dependencies = [
 files = [
     {file = "deprecated-3.0.1-py3-none-any.whl", hash = "sha256:eda314c115e8bc0fe52b90a6869e19240ac3cedb7449adfdba5981cf9ef693e1"},
     {file = "deprecated-3.0.1.tar.gz", hash = "sha256:2f5a9fecc9961e26462846cf1e57f73a612b1d0b79c27dceeed8de647beadcee"},
-]
-
-[[package]]
-name = "dictdiffer"
-version = "0.10.0"
-requires_python = ">=3.7"
-summary = "Dictdiffer is a library that helps you to diff and patch dictionaries."
-groups = ["default"]
-files = [
-    {file = "dictdiffer-0.10.0-py3-none-any.whl", hash = "sha256:6ca50f38f7c5ee27d52789eee095ae473d9e02e1aa7612cb3aaf25fcf081dbf6"},
-    {file = "dictdiffer-0.10.0.tar.gz", hash = "sha256:0b912acf663949d73b820d3ed59362140a188ab742c94efe13c762dbd24cbbd3"},
 ]
 
 [[package]]
@@ -1069,16 +1010,6 @@ files = [
 ]
 
 [[package]]
-name = "pytz"
-version = "2026.6"
-summary = "World timezone definitions, modern and historical"
-groups = ["default"]
-files = [
-    {file = "pytz-2026.6-py2.py3-none-any.whl", hash = "sha256:7fed3fee8fd6bd4a2b7b75a8d56021d0624127bf69bd5691f115db929ac570b3"},
-    {file = "pytz-2026.6.tar.gz", hash = "sha256:3b0fc2727707663d6e517936f444fd8a8b240f1fc32f4bf7ee03274245945284"},
-]
-
-[[package]]
 name = "pyyaml"
 version = "6.0.5"
 requires_python = ">=3.10"
@@ -1226,81 +1157,70 @@ files = [
 ]
 
 [[package]]
-name = "tomli-w"
-version = "1.2.0"
-requires_python = ">=3.9"
-summary = "A lil' TOML writer"
-groups = ["default"]
-marker = "python_version >= \"3.11\""
-files = [
-    {file = "tomli_w-1.2.0-py3-none-any.whl", hash = "sha256:188306098d013b691fcadc011abd66727d3c414c571bb01b1a174ba8c983cf90"},
-    {file = "tomli_w-1.2.0.tar.gz", hash = "sha256:2dd14fac5a47c27be9cd4c976af5a12d87fb1f0b4512f81d69cce3b35ae25021"},
-]
-
-[[package]]
 name = "tortoise-extensions"
-version = "0.0.2"
-requires_python = "<3.15,>=3.12"
+version = "0.1.0"
+requires_python = "<3.16,>=3.12"
 summary = "Extension field types for Tortoise ORM"
 groups = ["default"]
 dependencies = [
-    "tortoise-orm<1.0.0,>=0.25.4",
+    "tortoise-orm<2.0.0,>=1.1.9",
 ]
 files = [
-    {file = "tortoise_extensions-0.0.2-py3-none-any.whl", hash = "sha256:c6ffd6605c7ffb3d240c3aea2314b8e2dab0c97d83ad0026bb42fc0f97196b3a"},
-    {file = "tortoise_extensions-0.0.2.tar.gz", hash = "sha256:d2440da9970174da9a6fe51e565bf8c07386e695fcf40d0fb0b140fdf90af6f2"},
+    {file = "tortoise_extensions-0.1.0-py3-none-any.whl", hash = "sha256:29757f72991754e6f324b610a750e9cf5e860e99a95fdccec230700cc61b702f"},
+    {file = "tortoise_extensions-0.1.0.tar.gz", hash = "sha256:bfee2536be27220082c172905ca026c5fd2295d86d4b3c6e3022f85156335b01"},
 ]
 
 [[package]]
 name = "tortoise-extensions"
-version = "0.0.2"
+version = "0.1.0"
 extras = ["s3"]
-requires_python = "<3.15,>=3.12"
+requires_python = "<3.16,>=3.12"
 summary = "Extension field types for Tortoise ORM"
 groups = ["default"]
 dependencies = [
     "obstore~=0.12.1; extra == \"s3\"",
-    "tortoise-extensions==0.0.2,~=0.0.2",
+    "tortoise-extensions==0.1.0,~=0.1.0",
     "uuid6>=2024.0.0; python_version < \"3.14\" and extra == \"s3\"",
 ]
 files = [
-    {file = "tortoise_extensions-0.0.2-py3-none-any.whl", hash = "sha256:c6ffd6605c7ffb3d240c3aea2314b8e2dab0c97d83ad0026bb42fc0f97196b3a"},
-    {file = "tortoise_extensions-0.0.2.tar.gz", hash = "sha256:d2440da9970174da9a6fe51e565bf8c07386e695fcf40d0fb0b140fdf90af6f2"},
+    {file = "tortoise_extensions-0.1.0-py3-none-any.whl", hash = "sha256:29757f72991754e6f324b610a750e9cf5e860e99a95fdccec230700cc61b702f"},
+    {file = "tortoise_extensions-0.1.0.tar.gz", hash = "sha256:bfee2536be27220082c172905ca026c5fd2295d86d4b3c6e3022f85156335b01"},
 ]
 
 [[package]]
 name = "tortoise-orm"
-version = "0.25.4"
-requires_python = ">=3.9"
+version = "1.2.0"
+requires_python = ">=3.10"
 summary = "Easy async ORM for python, built with relations in mind"
 groups = ["default"]
 dependencies = [
     "aiosqlite<1.0.0,>=0.16.0",
     "anyio",
     "iso8601<3.0.0,>=2.1.0; python_version < \"4.0\"",
-    "pypika-tortoise<1.0.0,>=0.6.3",
-    "pytz",
+    "pypika-tortoise<1.0.0,>=0.6.5",
+    "tomlkit<1.0.0,>=0.11.4; python_version < \"3.11\"",
     "typing-extensions>=4.1.0; python_version < \"3.11\"",
+    "tzdata; sys_platform == \"win32\"",
 ]
 files = [
-    {file = "tortoise_orm-0.25.4-py3-none-any.whl", hash = "sha256:a699e629632abf760d14794e8afd3579a9c844623d50a58a6fbdcd6f52b5a37d"},
-    {file = "tortoise_orm-0.25.4.tar.gz", hash = "sha256:88c231ebe158f1287fc9c9497313f9a46cfb70b66c458ba39900921a4e52d01b"},
+    {file = "tortoise_orm-1.2.0-py3-none-any.whl", hash = "sha256:a824e3ec0484c136d99a5a225f16f726dc1fc0d99840cda1f01b21a8e3f09522"},
+    {file = "tortoise_orm-1.2.0.tar.gz", hash = "sha256:081b8b836c1b787d53389c95fded3143adea5d5ac4e518750023b57cae1ecc52"},
 ]
 
 [[package]]
 name = "tortoise-orm"
-version = "0.25.4"
+version = "1.2.0"
 extras = ["asyncpg"]
-requires_python = ">=3.9"
+requires_python = ">=3.10"
 summary = "Easy async ORM for python, built with relations in mind"
 groups = ["default"]
 dependencies = [
     "asyncpg; extra == \"asyncpg\"",
-    "tortoise-orm<1.0.0,==0.25.4,>=0.23.0",
+    "tortoise-orm<2.0.0,==1.2.0,>=1.1.9",
 ]
 files = [
-    {file = "tortoise_orm-0.25.4-py3-none-any.whl", hash = "sha256:a699e629632abf760d14794e8afd3579a9c844623d50a58a6fbdcd6f52b5a37d"},
-    {file = "tortoise_orm-0.25.4.tar.gz", hash = "sha256:88c231ebe158f1287fc9c9497313f9a46cfb70b66c458ba39900921a4e52d01b"},
+    {file = "tortoise_orm-1.2.0-py3-none-any.whl", hash = "sha256:a824e3ec0484c136d99a5a225f16f726dc1fc0d99840cda1f01b21a8e3f09522"},
+    {file = "tortoise_orm-1.2.0.tar.gz", hash = "sha256:081b8b836c1b787d53389c95fded3143adea5d5ac4e518750023b57cae1ecc52"},
 ]
 
 [[package]]
@@ -1333,7 +1253,7 @@ name = "tzdata"
 version = "2026.6"
 requires_python = ">=2"
 summary = "Provider of IANA time zone data"
-groups = ["docs"]
+groups = ["default", "docs"]
 files = [
     {file = "tzdata-2026.6-py2.py3-none-any.whl", hash = "sha256:0a10eec6e13ef16b627fabed9a5f2ba61a62b1c67f327305f4e7e412a70b4aec"},
     {file = "tzdata-2026.6.tar.gz", hash = "sha256:85d2cd9c09f81f0bb29db27759fc83af4f1e620efb814f8c5bf8b4cc4feece6d"},
