@@ -7,97 +7,76 @@ from collections import defaultdict
 from logging import getLogger
 from pathlib import Path
 from typing import Any
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import urlparse
 
-import aerich
 from tortoise import Tortoise
+from tortoise.backends.base.config_generator import expand_db_url  # pyright: ignore[reportUnknownVariableType]
+from tortoise.migrations.api import migrate
 from tortoise_extensions.s3 import LocalStorage, MemoryStorage, S3Storage, Storage, init_storages
 
 from src.config import config
-from src.config.models import DbConfig, LocalStorageConfig, MemoryStorageConfig, S3StorageConfig, StorageConfig
+from src.config.models import (
+    DbConfig,
+    DbSSLConfig,
+    LocalStorageConfig,
+    MemoryStorageConfig,
+    S3StorageConfig,
+    StorageConfig,
+)
 
 logger = getLogger("bot").getChild("database")
 
 
-def create_ssl_context() -> ssl.SSLContext:
-    """Create SSL context for Database connection."""
-    cert_paths = [
-        Path(__file__).parent.parent.parent / ".postgres" / "root.crt",
-        Path.cwd() / ".postgres" / "root.crt",
-    ]
+def create_ssl_context(ssl_config: DbSSLConfig) -> ssl.SSLContext:
+    """Create an SSL context from the given configuration.
 
-    cert_path = None
-    for path in cert_paths:
-        if path.exists():
-            cert_path = path
-            break
-
-    if cert_path is None:
-        logger.error("Database certificate not found!")
-        raise FileNotFoundError("Database SSL certificate not found")
-
-    logger.debug(f"Loading SSL certificate from: {cert_path}")
-
-    with open(cert_path) as f:
-        cert_content = f.read()
-        logger.debug(f"Certificate loaded, length: {len(cert_content)} bytes")
-
+    When ``cert_path`` is set, that CA certificate is loaded. By default
+    (``system_certs=False``) only the custom certificate is trusted; set
+    ``system_certs=True`` to also trust the system CA bundle.
+    """
     ssl_context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     ssl_context.check_hostname = True
     ssl_context.verify_mode = ssl.CERT_REQUIRED
 
-    ssl_context.load_verify_locations(cafile=str(cert_path))
+    if ssl_config.cert_path is not None:
+        cert_path = Path(ssl_config.cert_path)
+        if not cert_path.exists():
+            logger.error(f"Database certificate not found: {cert_path}")
+            raise FileNotFoundError(f"Database SSL certificate not found: {cert_path}")
+        logger.debug(f"Loading SSL certificate from: {cert_path}")
+        ssl_context.load_verify_locations(cafile=str(cert_path))
+
+    if ssl_config.system_certs:
+        ssl_context.load_default_certs(ssl.Purpose.SERVER_AUTH)
+        logger.debug("System CA certificates loaded alongside custom cert")
+    elif ssl_config.cert_path is None:
+        logger.error("SSL enabled but no cert_path and system_certs=False — nothing to trust")
+        raise ValueError("SSL requires either cert_path or system_certs=True")
 
     logger.debug(
         f"SSL context created: verify_mode={ssl_context.verify_mode}, check_hostname={ssl_context.check_hostname}"
     )
-    logger.debug("SSL context will ONLY trust the custom CA cert (no system CAs)")
-
     return ssl_context
 
 
-INT_PARAMS = {
-    "statement_cache_size",
-    "max_cached_statement_lifetime",
-    "max_cacheable_statement_size",
-    "command_timeout",
-}
-
-
-def parse_postgres_url(url: str) -> dict[str, Any]:
-    """Parse postgres URL into credentials dict.
-
-    Returns a dictionary that can contain various types for asyncpg connection.
-    Query parameters are added as-is (single values unwrapped from lists).
-    """
-    parsed = urlparse(url)
-
-    query_params = parse_qs(parsed.query)
-
-    credentials: dict[str, Any] = {
-        "host": parsed.hostname,
-        "port": parsed.port or 5432,
-        "user": parsed.username,
-        "password": parsed.password,
-        "database": parsed.path.lstrip("/"),
-    }
-
-    for key, value in query_params.items():
-        if key not in ["ssl", "sslmode"]:  # Skip SSL params
-            # Unwrap single-item lists for cleaner values
-            raw = value[0] if len(value) == 1 else value
-            credentials[key] = int(raw) if key in INT_PARAMS and isinstance(raw, str) and raw.isdigit() else raw
-
-    return credentials
-
-
 def apply_params(uri: str, params: dict[str, Any] | None) -> str:
+    """Append extra query parameters to a database URL.
+
+    The ``database`` param is handled specially: it replaces the URL path
+    rather than being appended as a query param, because Tortoise's
+    ``expand_db_url`` gives the URL path priority over query params.
+    """
     if params is None:
         return uri
 
+    database = params.get("database")
+    if database is not None:
+        parsed = urlparse(uri)
+        uri = parsed._replace(path=f"/{database}").geturl()
+
     first: bool = "?" not in uri
     for param, value in params.items():
-        if param == "ssl":
+        if param == "database":
             continue
         if value is not None:
             uri += f"{'?' if first else '&'}{param}={value}"
@@ -105,99 +84,79 @@ def apply_params(uri: str, params: dict[str, Any] | None) -> str:
     return uri
 
 
-def use_ssl(params: dict[str, object] | None, default: bool = False) -> bool:
-    """Tell whether a connection should use verified TLS.
+def _ssl_key(ssl_cfg: DbSSLConfig | None) -> str:
+    """Return a cache key identifying an SSL configuration."""
+    if ssl_cfg is None or not ssl_cfg.enabled:
+        return ""
+    return f"{ssl_cfg.cert_path}:{ssl_cfg.system_certs}"
 
-    Args:
-        params: The connection params, possibly holding an `ssl` key.
-        default: The value used when `params` has no `ssl` key.
 
-    Returns:
-        Whether the connection should use the SSL context.
+def _build_connection(url: str, ssl_context: ssl.SSLContext | None) -> str | dict[str, Any]:
+    """Build a Tortoise connection config from a URL.
 
+    Without SSL, the URL string is passed directly — Tortoise expands it
+    natively via ``expand_db_url`` (scheme detection, credential parsing,
+    query param casting). With SSL, the URL is expanded and the SSL context
+    is injected into the credentials.
     """
-    if params is None or "ssl" not in params:
-        return default
-    return bool(params["ssl"])
+    if ssl_context is None:
+        return url
+    db_info: dict[str, Any] = expand_db_url(url)  # pyright: ignore[reportUnknownVariableType]
+    db_info["credentials"]["ssl"] = ssl_context
+    return db_info
 
 
-def get_app_url_mapping() -> dict[str, tuple[str, bool]]:
-    default_ssl: bool = use_ssl(config.db.params)
-    return {
-        app_name: (
-            apply_params(app_config.url or config.db.url, app_config.params),
-            use_ssl(app_config.params, default_ssl),
-        )
-        for app_name, app_config in config.db.extra_apps.items()
-    }
+def _build_connections() -> tuple[dict[str, str], dict[str, str | dict[str, Any]]]:
+    """Build the app-to-connection mapping and connection configs.
 
-
-def get_url_apps_mapping() -> dict[tuple[str, bool], list[str]]:
-    app_url_mapping: dict[str, tuple[str, bool]] = get_app_url_mapping()
-    mapping: dict[tuple[str, bool], list[str]] = defaultdict(list)
-
-    for app_name, app_url in app_url_mapping.items():
-        mapping[app_url].append(app_name)
-
-    return mapping
-
-
-def parse_url_apps_mapping(
-    url_apps_mapping: dict[tuple[str, bool], list[str]],
-) -> tuple[dict[str, str], dict[str, dict[str, Any]]]:
-    app_connection: dict[str, str] = {}
-    connection_config: dict[str, dict[str, Any]] = {}
-
-    default_ssl: bool = use_ssl(config.db.params)
-    # A disabled database never connects, so it needs no certificate (tests, local runs without a database).
-    needs_ssl: bool = config.db.enabled and (default_ssl or any(ssl_enabled for _, ssl_enabled in url_apps_mapping))
-    ssl_context = create_ssl_context() if needs_ssl else None
-
-    for i, ((url, ssl_enabled), apps) in enumerate(url_apps_mapping.items()):
-        connection_name = f"connection_{i}"
-
-        credentials = parse_postgres_url(url)
-        if ssl_enabled and ssl_context:
-            credentials["ssl"] = ssl_context
-
-        logger.debug(f"Connection {connection_name} credentials keys: {list(credentials.keys())}")
-        logger.debug(f"SSL in credentials: {'ssl' in credentials}")
-
-        connection_config[connection_name] = {"engine": "tortoise.backends.asyncpg", "credentials": credentials}
-
-        for app in apps:
-            app_connection[app] = connection_name
-
-    app_connection["models"] = "default"
+    Apps sharing the same (url, ssl) pair share a single connection.
+    SSL contexts are created once per unique SSL configuration.
+    """
+    default_ssl = config.db.ssl
     default_url = apply_params(config.db.url, config.db.params)
 
-    logger.debug(f"Default URL (sanitized): {default_url.split('@')[1] if '@' in default_url else 'N/A'}")
+    # Resolve each app's effective (url, ssl) pair.
+    app_targets: dict[str, tuple[str, DbSSLConfig | None]] = {"models": (default_url, default_ssl)}
+    for app_name, app_config in config.db.extra_apps.items():
+        url = apply_params(app_config.url or config.db.url, app_config.params)
+        ssl_cfg = app_config.ssl if app_config.ssl is not None else default_ssl
+        app_targets[app_name] = (url, ssl_cfg)
 
-    credentials = parse_postgres_url(default_url)
-    if default_ssl and ssl_context:
-        credentials["ssl"] = ssl_context
+    # Create SSL contexts once per unique configuration.
+    ssl_contexts: dict[str, ssl.SSLContext] = {}
+    if config.db.enabled:
+        seen_keys: set[str] = set()
+        for _, ssl_cfg in app_targets.values():
+            if ssl_cfg is None or not ssl_cfg.enabled:
+                continue
+            key = _ssl_key(ssl_cfg)
+            if key not in seen_keys:
+                seen_keys.add(key)
+                ssl_contexts[key] = create_ssl_context(ssl_cfg)
 
-    logger.debug(f"Default connection credentials keys: {list(credentials.keys())}")
-    logger.debug(f"SSL in credentials: {'ssl' in credentials}")
-    if "ssl" in credentials:
-        logger.debug(f"SSL value type: {type(credentials['ssl'])}")
+    # Group apps by (url, ssl_key) so identical targets share a connection.
+    groups: dict[tuple[str, str], list[str]] = defaultdict(list)
+    for app_name, (url, ssl_cfg) in app_targets.items():
+        groups[(url, _ssl_key(ssl_cfg))].append(app_name)
 
-    connection_config["default"] = {"engine": "tortoise.backends.asyncpg", "credentials": credentials}
+    app_connection: dict[str, str] = {}
+    connection_config: dict[str, str | dict[str, Any]] = {}
+
+    for i, ((url, ssl_key), apps) in enumerate(groups.items()):
+        connection_name = "default" if "models" in apps else f"connection_{i}"
+        ctx = ssl_contexts.get(ssl_key) if ssl_key else None
+        connection_config[connection_name] = _build_connection(url, ctx)
+        for app in apps:
+            app_connection[app] = connection_name
 
     return app_connection, connection_config
 
 
-_app_conn_map: dict[str, str]
-_conn_cfg_map: dict[str, dict[str, Any]]
-
-_app_conn_map, _conn_cfg_map = parse_url_apps_mapping(get_url_apps_mapping())
-
-APP_CONNECTION_MAPPING: dict[str, str] = _app_conn_map
-CONNECTION_CONFIG_MAPPING: dict[str, dict[str, Any]] = _conn_cfg_map
+APP_CONNECTION_MAPPING, CONNECTION_CONFIG_MAPPING = _build_connections()
 
 
-def get_apps() -> dict[str, dict[str, list[str] | str]]:
-    apps = {
+def get_apps() -> dict[str, dict[str, Any]]:
+    apps: dict[str, dict[str, Any]] = {
         app_name: {
             "models": app.models,
             "default_connection": APP_CONNECTION_MAPPING[app_name],
@@ -205,8 +164,9 @@ def get_apps() -> dict[str, dict[str, list[str] | str]]:
         for app_name, app in config.db.extra_apps.items()
     }
     apps["models"] = {
-        "models": ["src.database.models", "aerich.models"],
+        "models": ["src.database.models"],
         "default_connection": "default",
+        "migrations": "src.database.migrations.models",
     }
     return apps
 
@@ -253,14 +213,9 @@ def get_s3_storages(db: DbConfig) -> dict[str, Storage]:
 
 
 async def init() -> None:
-    command = aerich.Command(
-        TORTOISE_ORM,
-        app="models",
-        location="./src/database/migrations/",
-    )
-    await command.init()
-    migrated = await command.upgrade(run_in_transaction=True)
-    logger.success(f"Successfully migrated {migrated} migrations")  # pyright: ignore[reportAttributeAccessIssue]
+    migration_apps = [label for label, app_cfg in TORTOISE_ORM["apps"].items() if "migrations" in app_cfg]
+    if migration_apps:
+        await migrate(config=TORTOISE_ORM, app_labels=migration_apps)
     await Tortoise.init(config=TORTOISE_ORM)
     if storages := get_s3_storages(config.db):
         init_storages(storages)
