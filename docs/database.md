@@ -99,18 +99,23 @@ overrides the top-level value for that key. So this:
 db:
   url: "postgres://user:pass@localhost:5432/main"
   params:
-    min_size: 6
+    min_size: 2
     max_size: 20
   extra_apps:
     analytics:
       params:
-        max_size: 5 # overrides top-level max_size, inherits min_size: 6
+        max_size: 10 # overrides top-level max_size, inherits min_size: 2
       models:
         - my_project.analytics.models
 ```
 
-gives the analytics app `min_size: 6, max_size: 5`. The main app keeps
-`min_size: 6, max_size: 20`.
+gives the analytics app `min_size: 2, max_size: 10`. The main app keeps
+`min_size: 2, max_size: 20`.
+
+> **Warning** Inheritance can create invalid combinations. If the top level sets
+> `min_size: 6` and an app overrides `max_size: 5`, you get `min_size: 6, max_size: 5` —
+> which the driver will reject at connection time. Always check that inherited values
+> still make sense together.
 
 Same deal with SSL — set it once at the top level and every app uses it, unless an app
 needs something different.

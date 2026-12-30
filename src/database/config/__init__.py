@@ -4,15 +4,16 @@
 
 import ssl
 from collections import defaultdict
+from collections.abc import Callable
 from logging import getLogger
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse
 
 from tortoise import Tortoise
-from tortoise.backends.base.config_generator import expand_db_url  # pyright: ignore[reportUnknownVariableType]
+from tortoise.backends.base.config_generator import expand_db_url
 from tortoise.migrations.api import migrate
 from tortoise_extensions.s3 import LocalStorage, MemoryStorage, S3Storage, Storage, init_storages
+from yarl import URL
 
 from src.config import config
 from src.config.models import (
@@ -25,6 +26,9 @@ from src.config.models import (
 )
 
 logger = getLogger("bot").getChild("database")
+
+# Typed alias: Tortoise's expand_db_url has incomplete type stubs.
+_expand_db_url: Callable[[str], dict[str, Any]] = expand_db_url  # pyright: ignore[reportUnknownVariableType]
 
 
 def create_ssl_context(ssl_config: DbSSLConfig) -> ssl.SSLContext:
@@ -56,16 +60,21 @@ def apply_params(uri: str, params: dict[str, Any] | None) -> str:
     if not params:
         return uri
 
-    if (database := params.get("database")) is not None:
-        uri = urlparse(uri)._replace(path=f"/{database}").geturl()
+    url = URL(uri)
+    # yarl's with_path() clears the query string — capture it first.
+    existing_query = dict(url.query)
 
-    first = "?" not in uri
-    for key, value in params.items():
-        if key in ("database", "ssl") or value is None:
-            continue
-        uri += f"{'?' if first else '&'}{key}={value}"
-        first = False
-    return uri
+    if (database := params.get("database")) is not None:
+        url = url.with_path(f"/{database}")
+
+    new_query = {
+        key: str(value) for key, value in params.items() if key not in ("database", "ssl") and value is not None
+    }
+    merged_query = {**existing_query, **new_query}
+    if merged_query:
+        url = url.with_query(merged_query)
+
+    return str(url)
 
 
 def _build_connection(url: str, ssl_context: ssl.SSLContext | None) -> str | dict[str, Any]:
@@ -76,7 +85,7 @@ def _build_connection(url: str, ssl_context: ssl.SSLContext | None) -> str | dic
     """
     if ssl_context is None:
         return url
-    db_info: dict[str, Any] = expand_db_url(url)  # pyright: ignore[reportUnknownVariableType]
+    db_info = _expand_db_url(url)
     db_info["credentials"]["ssl"] = ssl_context
     return db_info
 

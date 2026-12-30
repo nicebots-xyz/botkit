@@ -9,6 +9,7 @@ authors = [
 ]
 dependencies = [
     "aiohttp>=3.9.5,<4",
+    "yarl>=1.9.0,<2",
     "pyyaml>=6.0.1,<7",
     "python-dotenv>=1.0.1,<2",
     "orjson>=3.10.7,<4",
