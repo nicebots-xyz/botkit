@@ -41,7 +41,6 @@ def create_ssl_context(ssl_config: DbSSLConfig) -> ssl.SSLContext:
     if ssl_config.cert_path is not None:
         cert_path = Path(ssl_config.cert_path)
         if not cert_path.exists():
-            logger.error(f"Database certificate not found: {cert_path}")
             raise FileNotFoundError(f"Database SSL certificate not found: {cert_path}")
         logger.debug(f"Loading SSL certificate from: {cert_path}")
         ssl_context.load_verify_locations(cafile=str(cert_path))
@@ -50,7 +49,6 @@ def create_ssl_context(ssl_config: DbSSLConfig) -> ssl.SSLContext:
         ssl_context.load_default_certs(ssl.Purpose.SERVER_AUTH)
         logger.debug("System CA certificates loaded alongside custom cert")
     elif ssl_config.cert_path is None:
-        logger.error("SSL enabled but no cert_path and system_certs=False — nothing to trust")
         raise ValueError("SSL requires either cert_path or system_certs=True")
 
     logger.debug(
@@ -65,6 +63,7 @@ def apply_params(uri: str, params: dict[str, Any] | None) -> str:
     The ``database`` param is handled specially: it replaces the URL path
     rather than being appended as a query param, because Tortoise's
     ``expand_db_url`` gives the URL path priority over query params.
+    The ``ssl`` param is skipped: TLS is configured via ``DbSSLConfig``.
     """
     if params is None:
         return uri
@@ -76,12 +75,45 @@ def apply_params(uri: str, params: dict[str, Any] | None) -> str:
 
     first: bool = "?" not in uri
     for param, value in params.items():
-        if param == "database":
+        if param in ("database", "ssl"):
             continue
         if value is not None:
             uri += f"{'?' if first else '&'}{param}={value}"
             first = False
     return uri
+
+
+def merge_params(base: dict[str, Any] | None, override: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Merge two param dicts, with ``override`` taking priority over ``base``.
+
+    Returns ``None`` when both are empty so ``apply_params`` short-circuits.
+    """
+    merged = {**(base or {}), **(override or {})}
+    return merged or None
+
+
+def validate_params(params: dict[str, Any] | None, context: str) -> None:
+    """Validate that merged params don't contain incompatible combinations.
+
+    Raises:
+        ValueError: If a known incompatible pair is detected.
+
+    """
+    if params is None:
+        return
+
+    for min_key, max_key in (("min_size", "max_size"), ("minsize", "maxsize")):
+        min_val = params.get(min_key)
+        max_val = params.get(max_key)
+        if min_val is None or max_val is None:
+            continue
+        try:
+            min_int = int(min_val)
+            max_int = int(max_val)
+        except (TypeError, ValueError) as e:
+            raise ValueError(f"{context}: {min_key} and {max_key} must be integers") from e
+        if min_int > max_int:
+            raise ValueError(f"{context}: {min_key}={min_val} exceeds {max_key}={max_val}")
 
 
 def _ssl_key(ssl_cfg: DbSSLConfig | None) -> str:
@@ -113,12 +145,16 @@ def _build_connections() -> tuple[dict[str, str], dict[str, str | dict[str, Any]
     SSL contexts are created once per unique SSL configuration.
     """
     default_ssl = config.db.ssl
+    validate_params(config.db.params, "db")
     default_url = apply_params(config.db.url, config.db.params)
 
     # Resolve each app's effective (url, ssl) pair.
+    # Params cascade: top-level params are inherited, app params override.
     app_targets: dict[str, tuple[str, DbSSLConfig | None]] = {"models": (default_url, default_ssl)}
     for app_name, app_config in config.db.extra_apps.items():
-        url = apply_params(app_config.url or config.db.url, app_config.params)
+        merged = merge_params(config.db.params, app_config.params)
+        validate_params(merged, f"extra_apps.{app_name}")
+        url = apply_params(app_config.url or config.db.url, merged)
         ssl_cfg = app_config.ssl if app_config.ssl is not None else default_ssl
         app_targets[app_name] = (url, ssl_cfg)
 

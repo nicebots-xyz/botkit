@@ -156,8 +156,10 @@ db:
         - my_project.analytics.models
 ```
 
-An extra app does not inherit the top-level **`params`**, so repeat the ones it needs.
-The top-level **`ssl`** is inherited unless the extra app defines its own.
+Extra apps inherit the top-level **`params`**, with app-level **`params`** taking
+priority on conflict. The top-level **`ssl`** is also inherited unless the extra app
+defines its own. Incompatible combinations (e.g. `min_size` > `max_size`) are validated
+at startup.
 
 ## Optional field types
 

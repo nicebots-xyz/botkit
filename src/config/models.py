@@ -101,14 +101,6 @@ StorageConfig = Annotated[
 
 
 class DbSSLConfig(BaseModel):
-    """SSL/TLS configuration for database connections.
-
-    When ``enabled`` is set, the connection uses verified TLS. A custom CA
-    certificate can be provided via ``cert_path``. By default, only the custom
-    certificate is trusted (``system_certs=False``); set ``system_certs=True``
-    to also trust the system CA bundle alongside it.
-    """
-
     enabled: bool = False
     cert_path: str | None = None
     system_certs: bool = False
