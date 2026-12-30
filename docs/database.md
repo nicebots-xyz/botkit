@@ -33,7 +33,6 @@ db:
   # url: "sqlite:///tmp/test.db"  # absolute file path
 ```
 
-<!-- prettier-ignore -->
 !!! warning "SQLite is for testing only"
     SQLite is **not recommended for production workloads**. It lacks
     connection pooling, has limited concurrency, and doesn't support the Postgres-specific
@@ -135,7 +134,6 @@ db:
 gives the analytics app `min_size: 2, max_size: 10`. The main app keeps
 `min_size: 2, max_size: 20`.
 
-<!-- prettier-ignore -->
 !!! warning "Parameter inheritance can create invalid combinations"
     If the top level sets `min_size: 6` and an app overrides `max_size: 5`, you get
     `min_size: 6, max_size: 5` — which the driver will reject at connection time.
