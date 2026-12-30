@@ -31,6 +31,11 @@ logger = getLogger("bot").getChild("database")
 _expand_db_url: Callable[[str], dict[str, Any]] = expand_db_url  # pyright: ignore[reportUnknownVariableType]
 
 
+def is_sqlite_url(url: str) -> bool:
+    """Check if a database URL uses SQLite (which doesn't support SSL)."""
+    return url.startswith("sqlite://")
+
+
 def create_ssl_context(ssl_config: DbSSLConfig) -> ssl.SSLContext:
     """Create an SSL context from the given configuration."""
     ssl_context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
@@ -102,11 +107,22 @@ def _build_connections() -> tuple[dict[str, str], dict[str, str | dict[str, Any]
     default_url = apply_params(config.db.url, base_params)
 
     # Resolve each app's effective (url, ssl) pair.
-    app_targets: dict[str, tuple[str, DbSSLConfig | None]] = {"models": (default_url, default_ssl)}
+    # SQLite doesn't support SSL, so strip any SSL config for SQLite URLs.
+    if is_sqlite_url(default_url) and default_ssl is not None and default_ssl.enabled:
+        logger.warning("SSL configuration is ignored for SQLite database URLs (SQLite does not support TLS)")
+    app_targets: dict[str, tuple[str, DbSSLConfig | None]] = {
+        "models": (default_url, None if is_sqlite_url(default_url) else default_ssl)
+    }
     for app_name, app_config in config.db.extra_apps.items():
         params = {**base_params, **(app_config.params or {})}
         url = apply_params(app_config.url or config.db.url, params)
         ssl_cfg = app_config.ssl if app_config.ssl is not None else default_ssl
+        if is_sqlite_url(url):
+            if ssl_cfg is not None and ssl_cfg.enabled:
+                logger.warning(
+                    f"SSL configuration is ignored for SQLite URL of app '{app_name}' (SQLite does not support TLS)"
+                )
+            ssl_cfg = None
         app_targets[app_name] = (url, ssl_cfg)
 
     # Create one SSL context per unique configuration.
