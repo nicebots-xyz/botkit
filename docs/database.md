@@ -20,6 +20,27 @@ That's it. On startup, Botkit applies any pending migrations and connects. If th
 database is unreachable, the bot won't start — better to fail fast than serve stale
 data.
 
+## SQLite (testing only)
+
+For tests or local development, you can use SQLite instead of Postgres. Both in-memory
+and file-backed databases are supported:
+
+```yaml
+db:
+  enabled: true
+  url: "sqlite://:memory:" # in-memory (ephemeral)
+  # url: "sqlite://test.db"       # relative file path
+  # url: "sqlite:///tmp/test.db"  # absolute file path
+```
+
+> **Warning** SQLite is **not recommended for production workloads**. It lacks
+> connection pooling, has limited concurrency, and doesn't support the Postgres-specific
+> features Botkit may use. Use it only for testing and local development.
+
+SQLite URLs are passed directly to Tortoise ORM, which handles them natively. If SSL
+configuration is provided for a SQLite URL, it is ignored with a warning log since
+SQLite doesn't support TLS.
+
 ## SSL / TLS
 
 Some Postgres providers (Supabase, Neon, managed hosting) require verified TLS
