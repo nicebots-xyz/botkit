@@ -210,6 +210,31 @@ tortoise makemigrations
 Botkit applies migrations automatically on startup. It never generates them for you —
 that's a development-time task.
 
+### Migrating from Aerich
+
+Databases created by older Botkit versions already contain their tables and an `aerich`
+table, while Tortoise 1.x tracks migrations separately in `tortoise_migrations`. To
+transition such a database, back it up, make sure its schema matches the `0001_initial`
+baseline, and opt in for startup:
+
+```yaml
+db:
+  enabled: true
+  url: "postgres://user:pass@host:5432/dbname"
+  migrate_from_aerich: true
+```
+
+When Botkit finds the `aerich` table, it marks only the affected app's `0001_initial`
+baseline as applied without executing that migration's SQL, drops the `aerich` table,
+and then runs migrations normally. Any `0002+` migrations included in the same deploy
+therefore still apply. The check uses `information_schema` on PostgreSQL and
+`sqlite_master` on SQLite.
+
+This option defaults to `false`. Fresh databases and databases without the `aerich`
+table follow the normal migration path. After a successful transition you can remove
+the option or set it back to `false`; leaving it enabled is also safe because the
+removed table is the sentinel, but it is intended as a one-time migration aid.
+
 ## Optional field types
 
 [tortoise-extensions](https://docs.nicebots.xyz/tortoise-extensions/) provides extra

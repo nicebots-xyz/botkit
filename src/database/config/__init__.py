@@ -4,13 +4,15 @@
 
 import ssl
 from collections import defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from logging import getLogger
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from tortoise import Tortoise
+from tortoise.backends.base.client import BaseDBAsyncClient
 from tortoise.backends.base.config_generator import expand_db_url
+from tortoise.connection import get_connection
 from tortoise.migrations.api import migrate
 from tortoise_extensions.s3 import LocalStorage, MemoryStorage, S3Storage, Storage, init_storages
 from yarl import URL
@@ -198,9 +200,54 @@ def get_s3_storages(db: DbConfig) -> dict[str, Storage]:
     return {name: to_storage(cfg) for name, cfg in apps.items() if cfg is not None}
 
 
+async def _aerich_table_exists(connection: BaseDBAsyncClient) -> bool:
+    """Check for the legacy Aerich table using the connection's dialect."""
+    dialect = connection.capabilities.dialect
+    if dialect == "sqlite":
+        query = "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?"
+    elif dialect == "postgres":
+        query = (
+            "SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = $1"
+        )
+    else:
+        raise ValueError(f"Cannot check for Aerich state on unsupported database dialect: {dialect}")
+    rows = cast("Sequence[object]", (await connection.execute_query(query, ["aerich"]))[1])
+    return bool(rows)
+
+
+async def _fake_aerich_baselines(migration_apps: list[str]) -> None:
+    """Fake baseline migrations and drop Aerich state on affected connections."""
+    await Tortoise.init(config=TORTOISE_ORM, init_connections=False)
+    apps_by_connection: dict[str, list[str]] = defaultdict(list)
+    for app_label in migration_apps:
+        app_config = cast("dict[str, object]", TORTOISE_ORM["apps"][app_label])
+        connection_name = str(app_config.get("default_connection", "default"))
+        apps_by_connection[connection_name].append(app_label)
+
+    aerich_apps: dict[str, list[str]] = {
+        connection_name: app_labels
+        for connection_name, app_labels in apps_by_connection.items()
+        if await _aerich_table_exists(get_connection(connection_name))
+    }
+
+    for connection_name, app_labels in aerich_apps.items():
+        for app_label in app_labels:
+            await migrate(
+                config=TORTOISE_ORM,
+                app_labels=[app_label],
+                target=f"{app_label}.0001_initial",
+                fake=True,
+            )
+        connection = get_connection(connection_name)
+        await connection.execute_script('DROP TABLE IF EXISTS "aerich"')
+        logger.info(f"Fake-applied Tortoise baseline and dropped Aerich state on '{connection_name}'")
+
+
 async def init() -> None:
     migration_apps = [label for label, app_cfg in TORTOISE_ORM["apps"].items() if "migrations" in app_cfg]
     if migration_apps:
+        if config.db.migrate_from_aerich:
+            await _fake_aerich_baselines(migration_apps)
         await migrate(config=TORTOISE_ORM, app_labels=migration_apps)
     await Tortoise.init(config=TORTOISE_ORM)
     if storages := get_s3_storages(config.db):
