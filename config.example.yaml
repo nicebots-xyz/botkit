@@ -28,6 +28,11 @@ extensions:
       custom:
         - "Shipping features"
       every: 300 # 300 seconds = 5 minutes
+db:
+  enabled: false
+  url: "postgres://user:pass@host:5432/dbname"
+  # Opt in for one startup when upgrading an existing Aerich database; leave false otherwise.
+  migrate_from_aerich: false
 bot:
   token: "bot token here" # Your bot token
   slash:

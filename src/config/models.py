@@ -121,6 +121,7 @@ class DbConfig(BaseModel):
     extra_apps: dict[str, DbExtraApp] = {}
     s3: StorageConfig | None = None
     ssl: DbSSLConfig | None = None
+    migrate_from_aerich: bool = False
 
 
 class Config(BaseModel):
